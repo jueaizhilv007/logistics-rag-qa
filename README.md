@@ -86,7 +86,7 @@ uv run python eval/run_retrieval.py --mode hybrid -k 5
 
 评测集 80 条自编题（70 条可答 / 10 条无解），覆盖 amount / policy / waybill / region 四类问法，其中 10 条跨文档题要求聚合多家快递的说法。**每次只改一个变量。**
 
-> 题型分布受语料结构制约（amount 36 / policy 39 / waybill 4 / region 1），**waybill 与 region 样本太小，仅作参考、不进对比结论**——`run_retrieval.py` 的按题型统计只打印在终端，不写进 `summary.csv`，正是为了不让它被当成可比指标误读。跨文档分层则相反，它有明确的 60 / 10 分组，并且结论里就用到了它。
+> 题型分布受语料结构制约（含无解题：amount 36 / policy 39 / waybill 4 / region 1；可答口径为 34/32/3/1，见[docs/notes/05-评测集构造.md](docs/notes/05-评测集构造.md)），**waybill 与 region 样本太小，仅作参考、不进对比结论**——`run_retrieval.py` 的按题型统计只打印在终端，不写进 `summary.csv`，正是为了不让它被当成可比指标误读。跨文档分层则相反，它有明确的 60 / 10 分组，并且结论里就用到了它。
 
 ### 结果
 
@@ -191,3 +191,10 @@ src/rag_core/
 ```
 
 依赖方向单向：`rag_core` 不得 import 接入层 `rag_api`。
+
+## 项目文档导览
+
+- 项目全景叙事（为什么做、怎么演进、短板）→ [docs/项目自述.md](docs/项目自述.md)
+- 数字与关键决策速查 → [docs/速查表.md](docs/速查表.md)
+- 四轮实验的完整口径与数据 → [docs/notes/](docs/notes/)
+
