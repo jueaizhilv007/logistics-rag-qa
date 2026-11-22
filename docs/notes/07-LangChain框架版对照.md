@@ -15,7 +15,7 @@
 | 语料加载 | `ingest/loaders.py` 146 行：PDF/Word/MD、按扩展名路由、`doc_id` 内容哈希、`markdown_title` | `rglob("*.md")` + `read_text` 约 15 行，只支持 md | 几乎为零。1.x 主包不含 loader，`DirectoryLoader` 在 community 且拖 unstructured；只给了 `Document` 容器 |
 | 切片 | `ingest/splitters.py` 390 行：fixed/hierarchical 双策略、`heading_path` 注入 `embed_text`、`_merge_units` + `_overlap_tail()` 句读回退、Chunk 双字段 | `RecursiveCharacterTextSplitter` 一个构造 + 常量约 12 行，产出 162 块 | 替掉递归切分算法。但它是另一种实现而非同一实现的封装：162 vs 168/188，标题链、embed_text、双策略全无 |
 | Embedding | `embeddings.py` 66 行：自研 OpenAI 兼容客户端、分批 64、双接口、注册进 registry | `OpenAIEmbeddings` 构造 6 行 | 完全替掉 HTTP 客户端：分批、重试、错误包装 |
-| 向量存储 | `stores.py` 297 行：LanceDB 列存、`doc_id` 幂等判重、`_table_exists` 不吞异常、pylance scanner 只扫文本列 | `InMemoryVectorStore` + `dump/load` 2 行，内存 + JSON | 替掉存取与 cosine 检索，但降级：无判重、无列扫描、无 optimize，`numpy` 是隐藏依赖 |
+| 向量存储 | `stores.py` 297 行：LanceDB 列存、`doc_id` 幂等判重、`_table_exists` 不吞异常、pylance scanner 只扫文本列 | `InMemoryVectorStore` + `dump/load` 2 行，内存 + JSON | 替掉存取与 cosine 检索，但降级：无判重、无列扫描、无 optimize，`numpy` 是隐藏依赖；选型依据见 [08](./08-向量库选型.md) |
 | 入库编排 | `ingest/pipeline.py` 127 行：注入 4 个 Protocol、`prepare()` dry-run、判重、多文件灌入后由调用方 optimize | `build_index()` 顺序调用约 12 行，每次全量重建 | 组件都是现成对象，编排层不再需要 |
 | 检索 | `retrieval/` 6 文件 545 行：向量 / jieba BM25 / hybrid / RRF / bge 重排，两路独立、每路 10 条融合后截 4 | `as_retriever(k=4)` 一行，单路向量相似度 | 给了 Retriever 抽象与 Runnable 接口。BM25、RRF、重排全缺——正是 [03](./03-e3-混合检索.md) 里 E3/E4 的增量来源 |
 | 生成 | `generate/` 3 文件 445 行：强制 `[N]` 引用、原文 `[N]` 转义、标题链与来源标题注入、6000 token 预算、引用收敛、四种拒答判定、`QAResult`、stream/ask 共用判定 | 2 个字符串 + LCEL `|` 三件套约 10 行 | 替掉 prompt 拼装、LLM 调用、输出解析、组合语法。没替引用解析、拒答、预算、流式事件 |
@@ -38,7 +38,7 @@
 
 `generate/pipeline.py` 的 `ask()` 里，`_resolve_citations` 先收敛模型编造的 `[99]`，再由 `_classify_refusal` 分出 `no_hits` / `no_citation` / `bad_format` / `refusal_phrase` 四种拒答原因，最后才组装 `QAResult`。`retrieval/hybrid.py` 则明确要求两路独立执行、每路取 10 条，RRF 融合后再截到 4 条——因为每路只取 4 条，融合会退化成「两路各出一半、交替占位」。
 
-框架版两样都没有：答案里不会出现 `[N]`，无解问题照答，也不产出能送进评测的结构化结果。`design.md` §2 那句「框架只覆盖读文件、切分、HTTP 调用这类薄封装（各自 3-30 行）」，这次逐层实测完全验证。
+框架版两样都没有：答案里不会出现 `[N]`，无解问题照答，也不产出能送进评测的结构化结果。项目一设计稿 §2（在父目录，不在本仓库）那句「框架只覆盖读文件、切分、HTTP 调用这类薄封装（各自 3-30 行）」，这次逐层实测完全验证。
 
 ## 三条设计文档里没写的边界
 
@@ -46,11 +46,11 @@
 
 **二，默认行为夹带额外变量。** `OpenAIEmbeddings` 默认 `check_embedding_ctx_length=True`，会先用 tiktoken 编码再解码回文本，很多兼容端点不支持 token 序列输入，必须显式关掉，否则送入模型的文本与自研版不一致；`OpenAIEmbeddings.chunk_size`（每批 64 条）与 `RecursiveCharacterTextSplitter.chunk_size`（每块 500 字）同名不同义；切分器产出 162 块而非 168/188，说明它是另一种实现，不是同一实现的封装。
 
-**三，抽象隐藏过程。** LCEL 一行 `|` 把检索、拼装、调用、解析都收进去了，跑得通但讲不清每一环。这正是 `PROJECT.md` §5 决策 1 坚持主实现无框架的理由：作品集要能逐层讲明白，而不是只展示一条链能跑。
+**三，抽象隐藏过程。** LCEL 一行 `|` 把检索、拼装、调用、解析都收进去了，跑得通但讲不清每一环。这正是项目一总览 `PROJECT.md` §5 决策 1（在父目录，不在本仓库）坚持主实现无框架的理由：作品集要能逐层讲明白，而不是只展示一条链能跑。
 
 ## 为什么这次不出评测数字
 
-框架版 162 块，主线 E1 是 168、E2-E4 是 188；参数与分隔符完全相同，差别来自 LangChain 的递归合并、分隔符保留与 overlap 语义。切片结果不同，指标差就无法归因到「框架」这一个变量，违反 `design.md` §2.1 的单一变量原则。加上框架版没有引用解析与拒答判定，本来就产不出 [06](./06-评测指标定义.md) 定义的可追溯率 / 拒答率。README 已把口径写死：只作定性对照，不做严格归因。硬凑一份评测结果文件，反而会污染 [01](./01-e1-baseline.md) 建立的那把尺子。
+框架版 162 块，主线 E1 是 168、E2-E4 是 188；参数与分隔符完全相同，差别来自 LangChain 的递归合并、分隔符保留与 overlap 语义。切片结果不同，指标差就无法归因到「框架」这一个变量，违反项目一设计稿 §2.1（在父目录，不在本仓库）的单一变量原则。加上框架版没有引用解析与拒答判定，本来就产不出 [06](./06-评测指标定义.md) 定义的可追溯率 / 拒答率。这里的口径是只作定性对照、不做严格归因。硬凑一份评测结果文件，反而会污染 [01](./01-e1-baseline.md) 建立的那把尺子。
 
 ## 结论：面试怎么讲
 
