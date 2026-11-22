@@ -255,7 +255,7 @@ class LanceDBStore:
             return False
         # 分区数取行数的平方根，是 IVF 的常用经验值
         num_partitions = max(2, int(rows**0.5))
-        # 每个向量切 16 段做乘积量化，压缩率与精度的常见折中
+        # 每 16 维切一段做乘积量化，1536 维即 96 段，压缩率与精度的常见折中
         num_sub_vectors = max(2, dim // 16)
         try:
             tbl.create_index(
