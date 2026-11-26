@@ -4,7 +4,7 @@
 
 ## 口径
 
-两边可比的前提：同为 Python 3.11、同一 12 份语料、同一 agicto 端点、同一 `text-embedding-3-small` / `deepseek-chat`、`top_k=4`、切片同为 size 500 / overlap 50 与同一串中文分隔符。
+两边可比的前提：同为 Python 3.11、同一 12 份语料、同一 agicto 端点、同一 `text-embedding-3-small` / `deepseek-chat`、切片同为 size 500 / overlap 50 与同一串中文分隔符。配置默认 `top_k=4`，主线 E1–E4 评测由 `eval/run_retrieval.py --top-k 5` 覆盖（Recall@5 至少要 5 条），框架版按 4 跑且不出评测数字，这一差异不进入对照结论。
 
 行数按 `^` 匹配计数（含注释与空行），只统计 `src/rag_core/*.py` 26 个文件共 3495 行，不含 `rag_api/`、`eval/`、tests、`config.yaml`。框架版 3 个 `.py` 共 245 行，其中业务代码 243 行（`ingest.py` 131 + `query.py` 112）。依赖：主线 16 个核心 + 3 个 api extra；框架版 4 个（`langchain`、`langchain-openai`、`langchain-text-splitters`、`numpy`）。
 
