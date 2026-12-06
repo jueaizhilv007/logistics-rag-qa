@@ -1,0 +1,70 @@
+app:
+  name: rag-qa-tech
+  data_dir: ./data
+
+# 向量化服务（与主配置一致，换 provider 只改这一行）
+embedding:
+  provider: agicto
+  endpoints:
+    agicto:
+      base_url: https://api.agicto.cn/v1/
+      model: text-embedding-3-small
+      batch_size: 64
+    local:
+      base_url: http://localhost:11434/v1
+      model: nomic-embed-text
+      batch_size: 32
+
+llm:
+  provider: agicto
+  endpoints:
+    agicto:
+      base_url: https://api.agicto.cn/v1/
+      model: deepseek-chat
+      temperature: 0.0
+      max_tokens: 1024
+    local:
+      base_url: http://localhost:11434/v1
+      model: qwen2.5:7b
+      temperature: 0.0
+      max_tokens: 1024
+
+# 技术文档语料独立索引：与政策语料的 data/index 完全隔离，
+# 两套实验的指标不能混在一张表里比较（语料不同，基线不可比）。
+vector_store:
+  provider: lancedb
+  path: ./data/index-tech
+  collection: tech_docs
+  metric: cosine
+
+chunking:
+  strategy: hierarchical
+  size: 500
+  overlap: 50
+  inject_heading: true
+
+retrieval:
+  mode: vector
+  top_k: 4
+  hybrid:
+    bm25_k: 10
+    vector_k: 10
+    rrf_k: 60
+  rerank:
+    # 先按 E2 口径（纯向量、无重排）建立新语料基线，
+    # 再逐项打开，这样跨域的每一层增量都能单独归因。
+    enabled: true
+    provider: agicto
+    top_n: 20
+    options:
+      model: gte-rerank-v2
+      base_url: https://api.agicto.cn/v1/
+      batch_size: 10
+
+generate:
+  max_context_tokens: 6000
+  empty_answer: 知识库未覆盖该问题，建议转人工
+
+logging:
+  level: INFO
+  dir: ./logs

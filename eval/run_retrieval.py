@@ -53,9 +53,24 @@ from typing import Optional
 import typer
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_QUESTIONS = ROOT / "data" / "eval" / "questions.jsonl"
-RESULTS_DIR = ROOT / "data" / "eval" / "results"
-SUMMARY_CSV = ROOT / "data" / "eval" / "summary.csv"
+EVAL_DIR = ROOT / "data" / "eval"
+DEFAULT_QUESTIONS = EVAL_DIR / "questions.jsonl"
+RESULTS_DIR = EVAL_DIR / "results"
+SUMMARY_CSV = EVAL_DIR / "summary.csv"
+
+
+def corpus_label(config: Optional[Path]) -> str:
+    """给产物打语料标签：两套语料必须分目录存放。
+
+    同名实验（如 hierarchical+vector-k5）在政策语料和技术语料上各跑一次，
+    共用 results/ 与 summary.csv 时后一次会静默覆盖前一次——明细文件没了，
+    汇总表的旧行也没了，而两套数字本来就不能放在一张表里比。
+    新增语料时在这里登记，不要靠文件名猜。
+    """
+    if config is None:
+        return "policy"
+    stem = Path(config).stem
+    return "tech" if stem.startswith("config-tech") else "policy"
 
 SUMMARY_HEADER = [
     "实验名", "切片策略", "检索策略", "重排", "k",
@@ -298,26 +313,31 @@ def main(
     summary["重排"] = "是" if core.retriever is not None and getattr(core.retriever, "reranker", None) else "否"
     summary["strategy"] = strategy
 
+    corpus = corpus_label(config)
+    results_dir = EVAL_DIR / "results" / corpus
+    summary_csv = EVAL_DIR / f"summary-{corpus}.csv"
+
     print_report(strategy, summary)
 
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    out_json = RESULTS_DIR / f"{summary['实验名']}.json"
+    results_dir.mkdir(parents=True, exist_ok=True)
+    out_json = results_dir / f"{summary['实验名']}.json"
     out_json.write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
-    write_summary(summary)
+    write_summary(summary, summary_csv)
     print(f"\n明细：{out_json.relative_to(ROOT)}")
-    print(f"汇总：{SUMMARY_CSV.relative_to(ROOT)}")
+    print(f"汇总：{summary_csv.relative_to(ROOT)}")
 
 
-def write_summary(summary: dict) -> None:
+def write_summary(summary: dict, csv_path: Path = SUMMARY_CSV) -> None:
     """追加一行到汇总表。同名的实验覆盖旧行，避免重复跑污染表格。
 
     列数对不上的旧行直接跳过：口径一变，旧行的每个数字都无法与新列对齐，
     硬拼进去会得到一张「每行含义不同」的表，比没有更误导。
     明细仍在 results/ 下，重跑即可并入。
     """
+    SUMMARY_CSV = csv_path
     SUMMARY_CSV.parent.mkdir(parents=True, exist_ok=True)
     existing: list[list[str]] = []
     legacy = 0

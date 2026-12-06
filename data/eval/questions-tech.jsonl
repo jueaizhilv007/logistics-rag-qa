@@ -1,0 +1,25 @@
+{"id": "t001", "question": "E1 baseline 为什么必须用固定切片加纯向量，而不是默认就开混合检索？", "ground_truth": "baseline 若默认开着 BM25，E2 以后的每一步都无法单独归因到「换个检索策略」上；E1 的意义是当尺子。", "source_docs": ["01-e1-baseline.md"], "answer_keywords": ["无法单独归因", "当尺子"], "type": "tech", "answerable": true}
+{"id": "t002", "question": "E1 阶段有多少条可答题被误拒？", "ground_truth": "误拒率 0.2429，共 17 条。", "source_docs": ["01-e1-baseline.md"], "answer_keywords": ["17 条"], "type": "tech", "answerable": true}
+{"id": "t003", "question": "换成层级切片后索引有多少块，每块带了什么？", "ground_truth": "188 块，全部带标题链。", "source_docs": ["02-e2-层级切片.md"], "answer_keywords": ["188 块"], "type": "tech", "answerable": true}
+{"id": "t004", "question": "E2 里跨文档 Recall@5 为什么反而下降了？", "ground_truth": "按标题切分后块变小、更聚焦，单块携带的条款条数变少，5 个位置凑不齐多家说法。", "source_docs": ["02-e2-层级切片.md"], "answer_keywords": ["块变小"], "type": "tech", "answerable": true}
+{"id": "t005", "question": "两种切片策略为什么要共用同一个 overlap 对齐函数？", "ground_truth": "若各自写一套，对照实验的差异就混进了第二个变量。", "source_docs": ["02-e2-层级切片.md"], "answer_keywords": ["混进了第二个变量"], "type": "tech", "answerable": true}
+{"id": "t006", "question": "混合检索里 RRF 融合的 k 值取多少？", "ground_truth": "rrf_k=60。", "source_docs": ["03-e3-混合检索.md"], "answer_keywords": ["rrf_k=60"], "type": "tech", "answerable": true}
+{"id": "t007", "question": "E3 相比 E2，跨文档 Recall@5 从多少变成多少？", "ground_truth": "从 0.8000 变成 1.0000，提升 20pp。", "source_docs": ["03-e3-混合检索.md"], "answer_keywords": ["1.0000"], "type": "tech", "answerable": true}
+{"id": "t008", "question": "同一项改动加在弱基线和强基线上收益不同，这组数据说明什么？", "ground_truth": "边际递减：两项改动补的是同一个缺口，叠在一起时收益自然变小。", "source_docs": ["03-e3-混合检索.md"], "answer_keywords": ["边际递减"], "type": "tech", "answerable": true}
+{"id": "t009", "question": "开启重排后 p50 延迟从多少涨到多少？", "ground_truth": "从 4405ms 涨到 5697ms，+29%。", "source_docs": ["04-e4-重排.md"], "answer_keywords": ["5697"], "type": "tech", "answerable": true}
+{"id": "t010", "question": "重排的候选池有多大，为什么要分批请求？", "ground_truth": "候选 20 条，要分两批请求；服务端单次上限 10 条。", "source_docs": ["04-e4-重排.md"], "answer_keywords": ["两批"], "type": "tech", "answerable": true}
+{"id": "t011", "question": "评测集 80 条里单文档题和跨文档题各多少条？", "ground_truth": "60 条单文档 + 10 条跨文档，另 10 条无解。", "source_docs": ["05-评测集构造.md"], "answer_keywords": ["60 单文档 + 10 跨文档"], "type": "tech", "answerable": true}
+{"id": "t012", "question": "10 条无解题为什么必须带 refusal_reason 拆成两个数？", "ground_truth": "混成一个总数无法指导优化方向：检索不到指向补语料，有资料不敢答指向调 prompt 或阈值。", "source_docs": ["05-评测集构造.md"], "answer_keywords": ["无法指导优化方向"], "type": "tech", "answerable": true}
+{"id": "t013", "question": "可追溯率的分母为什么不剔除误拒的题目？", "ground_truth": "误拒不剔除分母，剔掉等于给自己的错误开脱，会让可追溯率虚高。", "source_docs": ["05-评测集构造.md"], "answer_keywords": ["误拒不剔除分母"], "type": "tech", "answerable": true}
+{"id": "t014", "question": "Recall@5 和 HitRate@3 各自回答什么问题？", "ground_truth": "Recall@5 看前 5 里有几条是金标准，HitRate@3 看前 3 里有几条是金标准。", "source_docs": ["06-评测指标定义.md"], "answer_keywords": ["前5里有几条是金标准"], "type": "tech", "answerable": true}
+{"id": "t015", "question": "为什么说误引是产品风险最高的失败？", "ground_truth": "误引是答了但引用错了，用户看不见，会因此被提供错误条款。", "source_docs": ["06-评测指标定义.md"], "answer_keywords": ["用户看不见"], "type": "tech", "answerable": true}
+{"id": "t016", "question": "框架版和主线代码量的比例是多少？", "ground_truth": "243 行 vs 3495 行，约 1:14，这是能力范围之比不是效率之比。", "source_docs": ["07-LangChain框架版对照.md"], "answer_keywords": ["1:14"], "type": "tech", "answerable": true}
+{"id": "t017", "question": "框架替掉的东西里，哪一项最容易被忽略？", "ground_truth": "共同数据结构：五个自研契约被一个 Document 取代。", "source_docs": ["07-LangChain框架版对照.md"], "answer_keywords": ["共同数据结构"], "type": "tech", "answerable": true}
+{"id": "t018", "question": "为什么不用 FAISS 而选 LanceDB？", "ground_truth": "FAISS 的优势要到百万级才体现，本项目语料万级以内；LanceDB 嵌入式免服务且可列裁剪。", "source_docs": ["08-向量库选型.md"], "answer_keywords": ["百万级"], "type": "tech", "answerable": true}
+{"id": "t019", "question": "BM25 索引少建了几条，最后怎么发现的？", "ground_truth": "少建 2/164 条，靠两个独立来源的数字对不上才发现。", "source_docs": ["08-向量库选型.md"], "answer_keywords": ["2/164"], "type": "tech", "answerable": true}
+{"id": "t020", "question": "LanceDB 不指定距离度量时会走哪种？", "ground_truth": "默认走 L2，embedding 场景必须显式指定 cosine。", "source_docs": ["08-向量库选型.md"], "answer_keywords": ["默认走 L2"], "type": "tech", "answerable": true}
+{"id": "t021", "question": "TCL 的 AI 工程流平台支持哪几种 Skill 类型？", "ground_truth": "", "source_docs": [], "answer_keywords": [], "type": "tech", "answerable": false}
+{"id": "t022", "question": "这个项目用的是哪家云厂商的 GPU 实例？", "ground_truth": "", "source_docs": [], "answer_keywords": [], "type": "tech", "answerable": false}
+{"id": "t023", "question": "这套系统的月活用户数是多少？", "ground_truth": "", "source_docs": [], "answer_keywords": [], "type": "tech", "answerable": false}
+{"id": "t024", "question": "作者在腾讯的工作经历是哪几年？", "ground_truth": "", "source_docs": [], "answer_keywords": [], "type": "tech", "answerable": false}
+{"id": "t025", "question": "这个知识库支持多少种语言的文档解析？", "ground_truth": "", "source_docs": [], "answer_keywords": [], "type": "tech", "answerable": false}
