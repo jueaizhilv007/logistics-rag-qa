@@ -83,6 +83,24 @@ uv run python eval/run_retrieval.py --mode hybrid -k 5
 
 > 首次问答要等十几秒（tiktoken 下载编码 + 建 BM25 索引），之后单条 4–6 秒。
 
+评测前先跑标注自检（静态比对，不调模型、不花额度）：
+
+```bash
+# 政策语料：80 条 / 152 个关键词
+uv run python eval/check_gold.py
+
+# 技术笔记语料：25 条 / 21 个关键词
+uv run python eval/check_gold.py \
+  --questions data/eval/questions-tech.jsonl \
+  --docs data/corpus-tech \
+  --types tech \
+  --expect single=20,cross=0,unanswerable=5
+```
+
+两份语料的 `type` 口径本来就不同（政策题分 waybill / region / amount / policy，技术题只有 tech），
+所以 `--types` 和 `--expect` 必须跟着语料换。拿默认值去跑技术语料，会 25 条全报"type 非法"——
+那种报错比不检查更坏，因为它让人不再信这个脚本。
+
 ## 容器化启动
 
 不装 Python / uv，用 Docker 一条链路跑通。镜像基于 `python:3.11-slim` + uv，`uv sync --frozen` 保证依赖与 `uv.lock` 完全一致；数据（语料与 LanceDB 索引）不打进镜像，运行时挂卷——换索引不需要重打镜像。
