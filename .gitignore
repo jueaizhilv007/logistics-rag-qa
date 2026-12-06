@@ -14,8 +14,9 @@ dist/
 .env
 !.env.example
 
-# 索引与运行产物
+# 索引与运行产物（index 与 index-tech，以及各类 .bak- 备份）
 data/index/
+data/index*/
 logs/
 *.log
 
