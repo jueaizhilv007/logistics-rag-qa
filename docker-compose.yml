@@ -1,0 +1,14 @@
+services:
+  rag-api:
+    build: .
+    image: rag-qa:0.1.0
+    container_name: rag-qa
+    # API key 从这里注入，文件不进镜像
+    env_file: .env
+    ports:
+      - "8000:8000"
+    volumes:
+      # config.yaml 里 data_dir、vector_store.path 都相对配置文件所在目录解析，
+      # 容器内 WORKDIR 就是 /app，所以挂到 /app/data 即可，不需要改配置
+      - ./data:/app/data
+    restart: unless-stopped

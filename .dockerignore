@@ -1,0 +1,26 @@
+# 本地虚拟环境：体积 600MB+，进镜像既拖慢构建又可能带上宿主平台的二进制
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# 密钥：只允许运行时通过 env_file 注入，绝不进镜像层
+.env
+
+# 数据与产物：索引、原始文档、评测输出走卷挂载
+data/
+out/
+
+# 版本控制与本地杂项
+.git/
+.gitignore
+.DS_Store
+
+# 文档不参与运行
+docs/
+eval/
+
+# 容器编排与自身
+Dockerfile
+.dockerignore
+docker-compose.yml

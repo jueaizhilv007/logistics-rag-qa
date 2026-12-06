@@ -15,6 +15,7 @@
 | S5 | 评测集与评测脚本 | ✅ 已完成（自研检索指标优先于 RAGAS，见下） |
 | S6 | 接入层与界面 | ✅ 已完成 |
 | S7 | 四组对照实验与交付收尾 | ✅ 已完成（结果见下） |
+| S8 | 跨语料复现：换 9 篇技术笔记重跑全套 | ✅ 已完成（三处收益方向反转，见 [notes/09](docs/notes/09-跨语料复现.md)） |
 
 阶段划分按 S1-S7 推进，每阶段有明确的完成判据，演进过程见提交历史。
 
@@ -82,6 +83,32 @@ uv run python eval/run_retrieval.py --mode hybrid -k 5
 
 > 首次问答要等十几秒（tiktoken 下载编码 + 建 BM25 索引），之后单条 4–6 秒。
 
+## 容器化启动
+
+不装 Python / uv，用 Docker 一条链路跑通。镜像基于 `python:3.11-slim` + uv，`uv sync --frozen` 保证依赖与 `uv.lock` 完全一致；数据（语料与 LanceDB 索引）不打进镜像，运行时挂卷——换索引不需要重打镜像。
+
+```bash
+# 0) 前置：填入密钥（EMBEDDING_API_KEY / LLM_API_KEY）
+cp .env.example .env && vim .env
+
+# 1) 首次建索引（幂等，按 sha256 判重；已建过会全部 skipped）
+docker compose run --rm rag-api rag-qa ingest
+# 期望输出：12 indexed / 0 skipped，块数 188
+
+# 2) 起服务
+docker compose up -d          # 浏览器打开 http://localhost:8000
+
+# 命令行问答（走同一镜像，无需本地环境）
+docker compose run --rm rag-api rag-qa ask "未保价的快件丢失怎么赔偿"
+
+# 停止
+docker compose down
+```
+
+- compose 把宿主机 `./data` 挂到容器 `/app/data`，与 `config.yaml` 里 `data_dir: ./data`、`vector_store.path: ./data/index` 的相对口径一致，配置零改动。
+- 容器内以非 root（uid 10001）运行；探活用只读端点 `/api/meta`（项目没有 `/health`）。
+- 换机器复现时注意：`data/index/` 不入库（构建产物），第 1 步的 ingest 就是为这个缺口准备的——跳过这步直接 `up`，服务进程能起、`/api/meta` 探活正常，但库里没有索引，问答请求会失败。
+
 ## 四组对照实验
 
 评测集 80 条自编题（70 条可答 / 10 条无解），覆盖 amount / policy / waybill / region 四类问法，其中 10 条跨文档题要求聚合多家快递的说法。**每次只改一个变量。**
@@ -98,7 +125,9 @@ uv run python eval/run_retrieval.py --mode hybrid -k 5
 | E4 `+rerank` | 是否重排 | **0.9857** | **0.9714** | 0.9714 | 0.0286 | **0.0000** | 0.9833 | 1.0000 | 5697 |
 | *（参考）*`fixed+hybrid` | — | 0.9571 | 0.8857 | 0.9143 | 0.0571 | 0.0286 | 0.9500 | 1.0000 | 3596 |
 
-完整 16 列数据在 `data/eval/summary.csv`，逐题明细在 `data/eval/results/*.json`。
+完整 16 列数据在 `data/eval/summary-policy.csv`（政策语料）与 `data/eval/summary-tech.csv`（技术笔记语料），逐题明细在 `data/eval/results/policy/` 与 `data/eval/results/tech/`。
+
+两套语料的产物各占一个目录：语料不同、基线不可比，共用一份 `summary.csv` 会让同名实验互相覆盖——先跑的明细会被后跑的静默顶掉，而表面上一切正常。
 
 ### 这张表要这样读
 
@@ -192,9 +221,19 @@ src/rag_core/
 
 依赖方向单向：`rag_core` 不得 import 接入层 `rag_api`。
 
+仓库根另有：
+
+```
+skills/rag-kb-eval/SKILL.md     # 建索引 + 单变量对照的操作流程与硬性约束
+config-tech.yaml                # 技术文档语料的独立配置（索引写入 data/index-tech）
+data/eval/questions-tech.jsonl  # 技术文档语料的评测集（25 条）
+```
+
 ## 项目文档导览
 
 - 项目全景叙事（为什么做、怎么演进、短板）→ [docs/项目自述.md](docs/项目自述.md)
 - 数字与关键决策速查 → [docs/速查表.md](docs/速查表.md)
 - 四轮实验的完整口径与数据 → [docs/notes/](docs/notes/)
+- 跨语料复现的三处方向反转 → [docs/notes/09-跨语料复现.md](docs/notes/09-跨语料复现.md)
+- 建索引与评测的操作手册 → [skills/rag-kb-eval/SKILL.md](skills/rag-kb-eval/SKILL.md)
 
